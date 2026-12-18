@@ -1,0 +1,32 @@
+services:
+  api:
+    build: .
+    ports:
+      - "${API_PORT:-3000}:3000"
+    environment:
+      NODE_ENV: production
+      PORT: "3000"
+      # Default to manual guest mode so the booking flow can be driven from
+      # Swagger UI (/docs) and acknowledged via POST /deliveries/{id}/ack.
+      GUEST_MODE: "${GUEST_MODE:-manual}"
+      # Core API is open by default; set these to true to enable the extras.
+      AUTH_ENABLED: "${AUTH_ENABLED:-false}"
+      IDEMPOTENCY_REQUIRED: "${IDEMPOTENCY_REQUIRED:-false}"
+      RATE_LIMIT_ENABLED: "${RATE_LIMIT_ENABLED:-false}"
+    volumes:
+      - api-data:/app/data
+    healthcheck:
+      test:
+        [
+          "CMD",
+          "node",
+          "-e",
+          "fetch('http://127.0.0.1:3000/health').then((r) => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))",
+        ]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      start_period: 5s
+
+volumes:
+  api-data:
